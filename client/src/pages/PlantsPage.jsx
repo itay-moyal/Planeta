@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { api } from '../api.js';
 import CarePanel from '../components/CarePanel.jsx';
+import IntervalEditor from '../components/IntervalEditor.jsx';
 import PlacementForm,{ LIGHTS, SUNS, WINDOWS } from '../components/PlacementForm.jsx';
 
 const label = (pairs, value) => pairs.find(([v]) => v === value)?.[1];
@@ -88,6 +89,9 @@ export default function PlantsPage() {
                   </div>
                 </div>
               </div>
+            )}
+            {editingId !== plant.id && (
+              <IntervalEditor plant={plant} onSaved={(p) => setPlants((list) => list.map((x) => (x.id === p.id ? p : x)))} />
             )}
             {editingId !== plant.id && <CarePanel plantId={plant.id} placementSig={JSON.stringify(plant.placement)} />}
             {editingId === plant.id && (

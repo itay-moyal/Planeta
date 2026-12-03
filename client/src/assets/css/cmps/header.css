@@ -1,3 +1,4 @@
 .nav { display: flex; justify-content: space-between; align-items: center; max-width: 480px; margin: 0 auto; padding: 12px 16px 0; }
 .brand { font-weight: bold; color: var(--color-primary); text-decoration: none; }
-.nav-links { display: flex; gap: 16px; }
+.nav-links { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 4px 12px; }
+.nav-links a, .nav-links .link-button { white-space: nowrap; }

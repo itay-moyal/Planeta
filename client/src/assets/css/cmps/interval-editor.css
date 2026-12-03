@@ -1,0 +1,6 @@
+.interval { margin-top: 8px; font-size: 0.95em; }
+.interval p { margin: 4px 0; }
+.interval form { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 8px; }
+.interval label { display: flex; flex-direction: column; gap: 4px; }
+.interval input { width: 5rem; padding: 8px; border: 1px solid var(--color-border); border-radius: 8px; font-size: 1rem; }
+.interval .primary.small { margin-top: 0; }

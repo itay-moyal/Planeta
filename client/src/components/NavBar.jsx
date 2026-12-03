@@ -17,6 +17,7 @@ export default function NavBar() {
         {user ? (
           <>
             <Link to="/plants">הצמחים שלי</Link>
+            <Link to="/due">להשקות</Link>
             <Link to="/settings">הגדרות</Link>
             <button type="button" className="link-button" onClick={onLogout}>התנתקות</button>
           </>
