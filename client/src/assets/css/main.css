@@ -1,0 +1,17 @@
+/* Entry point. The order matters: later files can override earlier ones. */
+@import './setup/vars.css';
+@import './setup/reset.css';
+@import './setup/typography.css';
+
+@import './basics/base.css';
+@import './basics/layout.css';
+@import './basics/forms.css';
+@import './basics/helpers.css';
+
+@import './cmps/header.css';
+@import './cmps/footer.css';
+@import './cmps/care-panel.css';
+@import './cmps/push-box.css';
+@import './cmps/plant-card.css';
+
+@import './pages/identify.css';

@@ -1,0 +1,6 @@
+.care { margin-top: 8px; border-top: 1px solid #e3eae1; padding-top: 8px; }
+.care-body p { margin: 8px 0; }
+.care-warnings { background: #fff4e5; border: 1px solid #f0c27b; border-radius: 8px; padding: 8px 24px 8px 12px; margin: 8px 0; }
+.care-stale { background: #fffbe6; border-radius: 8px; padding: 8px; }
+.care-unknown { color: var(--color-muted); }
+.care-note { color: var(--color-subtle); font-size: 0.8em; }

@@ -1,0 +1,10 @@
+.upload { display: block; text-align: center; padding: 16px; background: var(--color-primary); color: var(--color-on-primary); border-radius: 12px; cursor: pointer; }
+.upload.disabled { opacity: 0.5; cursor: not-allowed; }
+.preview { width: 100%; max-height: 300px; object-fit: contain; background: var(--color-soft); border-radius: 12px; margin-top: 12px; }
+.allowance { text-align: center; color: var(--color-muted); margin: 0 0 8px; }
+
+.candidates { list-style: none; padding: 0; }
+.candidates li { display: flex; gap: 8px; align-items: center; background: var(--color-card); border-radius: 12px; padding: 12px; margin-top: 8px; }
+.candidates li > div { flex: 1; }
+.candidates img { width: 64px; height: 64px; object-fit: cover; border-radius: 8px; }
+.teaser { background: var(--color-card); border-radius: 12px; padding: 12px; margin-top: 12px; text-align: center; }

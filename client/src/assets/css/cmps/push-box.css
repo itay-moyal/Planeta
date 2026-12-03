@@ -1,0 +1,2 @@
+.push-box { background: var(--color-card); border-radius: 12px; padding: 12px; margin-top: 16px; }
+.push-box h2 { margin-top: 0; font-size: 1.1rem; }

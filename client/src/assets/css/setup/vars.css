@@ -1,0 +1,12 @@
+/* Design tokens: every color used in more than one place lives here, named by role. */
+:root {
+  --color-primary: #2e7d32;
+  --color-on-primary: #fff;
+  --color-danger: #b00020;
+  --color-bg: #f4f8f3;
+  --color-card: #fff;
+  --color-soft: #e8efe6;
+  --color-muted: #555;
+  --color-subtle: #666;
+  --color-border: #bbb;
+}
