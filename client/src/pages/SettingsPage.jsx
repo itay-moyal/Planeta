@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { api } from '../api.js';
 import { useAuth } from '../AuthContext.jsx';
 import PushSetup from '../components/PushSetup.jsx';
@@ -18,6 +18,9 @@ export default function SettingsPage() {
   const [city, setCity] = useState(user.city);
   const [timezone, setTimezone] = useState(user.timezone);
   const [reminderTime, setReminderTime] = useState(user.reminderTime);
+  const [channel, setChannel] = useState(user.notificationChannel);
+  // The reminders box below can change the channel on the server (turning a phone on or off): follow it.
+  useEffect(() => setChannel(user.notificationChannel), [user.notificationChannel]);
   const [error, setError] = useState('');
   const [saved, setSaved] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -30,7 +33,7 @@ export default function SettingsPage() {
     try {
       const data = await api('/api/me', {
         method: 'PATCH',
-        json: { city, timezone, reminderTime },
+        json: { city, timezone, reminderTime, notificationChannel: channel },
       });
       setUser(data.user); // keep the shared user in sync
       setSaved(true);
@@ -60,6 +63,15 @@ export default function SettingsPage() {
         <label>
           באיזו שעה להזכיר לי להשקות (לפי אזור הזמן שלך)
           <input type="time" value={reminderTime} onChange={(e) => setReminderTime(e.target.value)} required dir="ltr" />
+        </label>
+        <label>
+          איך להזכיר לי להשקות
+          <select value={channel} onChange={(e) => setChannel(e.target.value)}>
+            {/* Push is turned on from the box below (it needs this device's permission), so it is offered only once active. */}
+            {user.notificationChannel === 'push' && <option value="push">התראות בטלפון</option>}
+            <option value="email">אימייל</option>
+            <option value="none">לא להזכיר לי</option>
+          </select>
         </label>
         {error && <p className="error">{error}</p>}
         {saved && <p className="success">נשמר ✓</p>}

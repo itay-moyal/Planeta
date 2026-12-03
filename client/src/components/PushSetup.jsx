@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { api } from '../api.js';
+import { useAuth } from '../AuthContext.jsx';
 
 const supported = () => 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window;
 const isStandalone = () => window.matchMedia?.('(display-mode: standalone)').matches || window.navigator.standalone === true;
@@ -13,6 +14,7 @@ function keyToBytes(base64) {
 
 // Turns reminders on for THIS device. The browser only shows its permission prompt after a tap, so it all starts from a button.
 export default function PushSetup() {
+  const { setUser } = useAuth();
   const [info, setInfo] = useState(null); // what the server says: is push set up, and the public key
   const [subscribed, setSubscribed] = useState(false); // is this device subscribed
   const [permission, setPermission] = useState(supported() ? Notification.permission : 'unsupported');
@@ -43,6 +45,9 @@ export default function PushSetup() {
     }
   }
 
+  // Turning a device on or off changes the user's reminder channel on the server: pick that up.
+  const refreshUser = () => api('/api/auth/me').then((data) => setUser(data.user)).catch(() => {});
+
   const enable = () => run(async () => {
     const result = await Notification.requestPermission();
     setPermission(result);
@@ -51,6 +56,7 @@ export default function PushSetup() {
     const sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: keyToBytes(info.publicKey) });
     await api('/api/push/subscribe', { method: 'POST', json: sub.toJSON() });
     setSubscribed(true);
+    await refreshUser();
     setNote('התזכורות הופעלו ✓');
   });
 
@@ -62,6 +68,7 @@ export default function PushSetup() {
       await sub.unsubscribe();
     }
     setSubscribed(false);
+    await refreshUser();
     setNote('התזכורות כובו במכשיר הזה.');
   });
 

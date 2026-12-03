@@ -23,6 +23,11 @@ export const config = {
   vapidPublicKey: process.env.VAPID_PUBLIC_KEY || '',
   vapidPrivateKey: process.env.VAPID_PRIVATE_KEY || '',
   vapidSubject: process.env.VAPID_SUBJECT || '',
+  // Email reminders through Brevo. EMAIL_FROM must be a sender address verified in the Brevo account.
+  brevoApiKey: process.env.BREVO_API_KEY || '',
+  emailFrom: process.env.EMAIL_FROM || '',
+  emailFromName: process.env.EMAIL_FROM_NAME || 'Planeta',
+  appUrl: (process.env.APP_URL || process.env.CLIENT_ORIGIN || 'http://localhost:5173').replace(/\/+$/, ''), // public address, used for links in emails
   // The reminder scheduler runs inside the server process (off in tests, or with SCHEDULER_ENABLED=false)
   schedulerEnabled: process.env.SCHEDULER_ENABLED !== 'false' && process.env.NODE_ENV !== 'test',
   pendingTtlMinutes: 30,

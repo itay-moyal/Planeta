@@ -1,4 +1,5 @@
 import { sendToUser } from '../services/push.service.js';
+import { emailChannel } from './email.channel.js';
 
 // A NotificationChannel is any object with:
 //   name: string
@@ -23,7 +24,9 @@ export const pushChannel = {
   },
 };
 
-// Which channel serves this user. Email is added in a later step.
+// Which channel serves this user. Telegram and WhatsApp are not built, so they only log.
 export function getChannel(user) {
-  return user.notificationChannel === 'push' ? pushChannel : logChannel;
+  if (user.notificationChannel === 'push') return pushChannel;
+  if (user.notificationChannel === 'email') return emailChannel;
+  return logChannel;
 }

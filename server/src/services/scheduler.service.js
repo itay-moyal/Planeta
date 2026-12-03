@@ -29,6 +29,7 @@ export function buildMessage(plants) {
 
 // Sends this user's reminder if it is time and none went out today. Returns what happened (used by tests).
 async function remindUser(user, now, channelFor) {
+  if (user.notificationChannel === 'none') return 'opted_out'; // the user asked for no reminders
   const clock = localClock(now, user.timezone);
   if (clock.minutes < toMinutes(user.reminderTime || DEFAULT_REMINDER_TIME)) return 'early';
 

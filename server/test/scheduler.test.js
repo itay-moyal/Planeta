@@ -90,6 +90,15 @@ describe.skipIf(!dbTestsEnabled)('scheduler with a test database', () => {
     expect(row.plantIds.map(String)).toEqual([a._id, b._id].map(String));
   });
 
+  it('sends nothing, and records nothing, for a user who chose "none"', async () => {
+    const u = await mkUser({ notificationChannel: 'none' });
+    await mkPlant(u._id, 'p', hoursBefore(JER_0900, 5));
+    const result = await runReminders({ now: JER_0900, channelFor });
+    expect(result[u._id.toString()]).toBe('opted_out');
+    expect(channel.send).not.toHaveBeenCalled();
+    expect(await Reminder.countDocuments({ userId: u._id })).toBe(0);
+  });
+
   it('waits for the reminder time, in the user\'s own timezone (default 09:00)', async () => {
     const u = await mkUser({ timezone: 'Asia/Jerusalem' });
     await mkPlant(u._id, 'p', hoursBefore(JER_0900, 5));
