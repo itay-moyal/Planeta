@@ -43,20 +43,21 @@
 - **Frontend:** React + Vite, RTL Hebrew, mobile-first (Itay uses an iPhone). Photo upload via `<input type="file" accept="image/*" capture>`.
 - **Backend:** Node.js + Express (REST). Keep the layered structure he already knows: routes → controllers → services → models.
 - **Auth:** email + password with hashed passwords (bcrypt) and httpOnly-cookie sessions/JWT, which he already knows from his course. Optional later: Google sign-in. Auth middleware on all user-data routes. Rate limiting on auth and upload routes.
-- **DB:** MongoDB Atlas. Collections: `users`, `plants`, `species_cache`, `planters`, `watering_logs`, `reminders`. `species_cache` is shared between users (it holds public species data only); everything else is per user.
+- **DB:** MongoDB Atlas. Collections: `users`, `plants`, `species_cache`, `planters`, `watering_logs`, `reminders`, `push_subscriptions`. `species_cache` is shared between users (it holds public species data only); everything else is per user.
 - **Deploy:** Render (same as his Meatify project). Env vars for all secrets.
-- **Scheduler:** simple cron-style job (e.g., `node-cron`) that checks due reminders. Plain code, **no LLM call in the reminder path**.
+- **Scheduler:** a one-minute `setInterval` in the server process that checks due reminders. Plain code, **no LLM call in the reminder path**.
 - **Agent layer (added in phase 5):** LLM with tools: `identify_plant`, `get_care_data`, `get_weather`, `schedule_reminder`, `log_watering`. Tool calls are validated by backend code; the LLM never writes to the DB directly.
 
 ### Data model (draft, confirm in phase 1 before coding)
 
-- `User`: email, passwordHash, city, timezone, language (default `he`), notificationChannel (`telegram` | `whatsapp` | `email`), channelAddress (linked chat id), usage counters (identifications and LLM calls per day), createdAt
+- `User`: email, passwordHash, city, timezone, language (default `he`), notificationChannel (`push` | `email` | `none`; `telegram` and `whatsapp` reserved), channelAddress (reserved for a linked chat id), reminderTime, usage counters (identifications and LLM calls per day), createdAt
 - All collections below also carry `userId` (indexed).
-- `Plant`: name, species (scientific + common names), identificationConfidence, confirmedByUser, photoUrl, location (`indoor` | `balcony` | `garden`), light notes, planterId?, careProfileRef, intervalDays, lastWateredAt, createdAt
+- `Plant`: name, species (scientific + common names), identificationConfidence, confirmedByUser, photoUrl, location (`indoor` | `balcony` | `garden`), light notes, planterId?, careProfileRef, watering (intervalDays, intervalSource, lastWateredAt, nextDueAt), createdAt
 - `Planter`: name, sunExposure, sizeNotes, plantIds
 - `SpeciesCache`: scientificName, sourceData (raw), source, fetchedAt
-- `WateringLog`: plantId, at, action (`watered` | `skipped_rain` | `still_moist` | `was_dry`), source (`user` | `reminder_reply`)
-- `Reminder`: plantId, dueAt, channel, status, sentAt
+- `WateringLog`: plantId, at, action (`watered` | `still_moist` | `dry`; `skipped_rain` comes with weather), source (`user` | `reminder_reply`)
+- `Reminder`: localDate (unique per user), plantIds, channel, status, sentAt
+- `PushSubscription`: endpoint, keys (one per device)
 
 ## 5. External services and AI components
 
@@ -92,13 +93,14 @@
 
 ## 6. Notifications
 
-- Define one interface, `NotificationChannel { send(message), parseReply(payload) }`.
-- Each user chooses their own channel and links it once. **Linking flow (Telegram):** the app shows a one-time code or deep link, the user opens the bot and sends `/start <code>`, the backend stores that user's chat id. Codes expire and are single-use. A user can unlink and delete their data at any time.
-- **First implementation: Telegram bot** (free, no template approval, works well on iPhone). One bot serves all users; the chat id decides who a reply belongs to.
-- **Fallback channel: email**, for users who do not want Telegram. Build it early since it is simple.
+- One interface, `NotificationChannel { name, send(recipient, message) }`. Replies come back through the app's own endpoints; add reply parsing only when a channel needs it.
+- Each user chooses their own channel: push, email or none. A user can turn a device off and delete their data at any time (account deletion is not built yet).
+- **Main channel: PWA web push** (no other app to install; on iPhone it needs "Add to Home Screen"). A native app may come later behind the same interface.
+- **Fallback channel: email** (Brevo), the default for new users.
+- **Later, optional: Telegram bot.** Linking flow: the app shows a one-time code or deep link, the user sends `/start <code>`, the backend stores that user's chat id. Codes expire and are single-use.
 - **Later, optional: WhatsApp Cloud API.** Proactive messages outside the 24-hour window must be pre-approved templates; a user's reply opens a 24-hour window for free-form messages. Each user must give their number and opt in. Per-message costs and the test-number limit (a few registered recipients) mean this is not suitable for open public use without a paid setup. Do not use unofficial WhatsApp libraries (ban risk).
 - Reminders are scheduled in each user's timezone, and batched per user so one person does not get ten separate messages.
-- Reminder text is Hebrew, short, with reply buttons.
+- Reminder text is Hebrew and short. It opens the `/due` screen, which has the answer buttons (iOS does not support buttons on web notifications).
 
 ## 7. Phases (do them in order; do not start the next phase without my approval)
 
@@ -109,7 +111,7 @@
 
 **Phase 2: accounts, confirm and save** — sign-up/login, user settings (city, timezone), pick a candidate, save plant + placement per user, plants list page, visitor teaser and claim after sign-up. Includes the cross-user access tests.
 **Phase 3: care data and plan** — fetch + cache care data, one LLM call per plant, show the Hebrew care plan, warnings (pet toxicity, planter conflicts).
-**Phase 4: reminders** — scheduler (per-user timezone), Telegram channel with the linking flow, email fallback, reply handling, watering log. WhatsApp only if time allows.
+**Phase 4: reminders** — scheduler (per-user timezone), PWA web push, email fallback, the "due today" answer screen, watering log. Telegram and WhatsApp only if time allows.
 **Phase 5: weather and learning** — Open-Meteo, interval adaptation (ML v1), agent with tools.
 **Phase 6: evaluation and polish** — eval set, results, README with architecture diagram, deploy to Render (the live URL interviewers use; before it, re-read the Pl@ntNet terms for hosted use). No demo mode.
 

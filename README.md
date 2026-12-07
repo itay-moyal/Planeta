@@ -13,7 +13,7 @@ Built as a portfolio project in phases. See `CLAUDE.md` for the full plan.
 | 1 | Photo upload and identification with Pl@ntNet | Done |
 | 2 | Accounts, confirm and save plants, plants list, daily limits | Done |
 | 3 | Care data and an LLM-written care plan | Done |
-| 4 | Reminders (Telegram, email) | Not built |
+| 4 | Watering reminders (web push, email) and the watering log | Built; push on a real phone not yet tested |
 | 5 | Weather and watering-interval learning | Not built |
 | 6 | Evaluation of identification accuracy, deploy | Not built |
 
@@ -25,7 +25,10 @@ There is no demo mode and no sample data. Everything you see comes from a real a
 - A visitor can upload a plant photo and sees only a teaser ("a match was found, 94%"), never the species. After signing up they get the held result without a second identification.
 - Identification with [Pl@ntNet](https://plantnet.org): the top 3 candidates with reference photos and confidence. The user always confirms; nothing is accepted automatically. If none fits, they can type a name.
 - Placement: indoor (window direction, light level), balcony (sun exposure, pot size) or garden (sun exposure), optionally in a shared planter or garden bed.
-- A plants list with edit and delete, and a settings page (city, timezone, reminder channel).
+- A plants list with edit and delete, and a settings page (city, timezone, reminder time and channel).
+- A watering interval per plant, taken from the care data when it gives a number of days, or typed by the user. The app never invents one.
+- A "due today" screen with three answers: already watered, still moist, dry.
+- One daily reminder per user at the time they chose, by web push or email, or none.
 - A care panel per plant: care data for the species from [Perenual](https://perenual.com) (cached, shared between users) and a short Hebrew care plan written by an LLM (Anthropic) from that data and the plant's placement. The plan is marked as AI-written.
 - When Perenual has no data for a species, the app says so. It does not invent care advice.
 - Warnings computed by plain code, not by the LLM: pet and human toxicity (as reported by the database), and planter-mates with very different watering or light needs.
@@ -40,6 +43,7 @@ There is no demo mode and no sample data. Everything you see comes from a real a
 - **Auth:** bcrypt password hashes, JWT in an httpOnly cookie.
 - **Care data:** Perenual API, cached in MongoDB (`species_cache`) so each species costs at most one lookup per 30 days.
 - **LLM:** Anthropic Messages API (`@anthropic-ai/sdk`) with JSON-schema structured output. The default model is Claude Haiku 5.5, changeable with `CARE_PLAN_MODEL`.
+- **Reminders:** a one-minute timer inside the server; web push (`web-push`, VAPID, a service worker) and email through the Brevo HTTPS API.
 - **Tests:** Vitest and supertest (server).
 
 ## How a request flows
@@ -61,6 +65,18 @@ There is no demo mode and no sample data. Everything you see comes from a real a
 7. A short lock on the plant makes simultaneous requests produce one LLM call, not several.
 
 `GET /api/plants/:id/care` only reads: it never calls an API that costs anything.
+
+## How a reminder works
+
+1. A plant gets an interval: the middle of the care data's "days between waterings" range, or a number the user types (which always wins). A plant with no interval is never due.
+2. Every minute the server looks for users with due plants whose reminder time has passed in their own timezone.
+3. Before sending, it inserts a row that is unique per user and local date, so each user gets at most one message a day. A failed send is not retried that day.
+4. One short Hebrew message covers all due plants, sent by the user's channel. No LLM is involved.
+5. The message opens `/due`. "Already watered" schedules the next date, "still moist" waits 2 more days, "dry" is only logged and the plant stays due. These are fixed rules, not learning.
+
+### Reminders on an iPhone
+
+Web push needs HTTPS, and on iOS (16.4 or later) the app must first be added to the Home Screen: open the site in Safari, Share, "Add to Home Screen", open Planeta from the icon, log in, then turn reminders on in Settings. **This has not been tested on a real phone yet**, because the app is not deployed.
 
 ## Setup
 
@@ -106,6 +122,13 @@ Fill in `server/.env`. Never commit it.
 | `CARE_PLAN_MODEL` | Model for care plans (default `claude-haiku-5-5`) |
 | `USER_DAILY_LLM_LIMIT` | Care plans per logged-in user per UTC day (default 20) |
 | `LLM_KILL_SWITCH` | `true` turns care-plan generation off for everyone |
+| `SCHEDULER_ENABLED` | `false` stops the reminder timer |
+| `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY` | Web push keys. Generate once with `npm --prefix server run vapid`. Changing them breaks existing subscriptions |
+| `VAPID_SUBJECT` | A contact URL or `mailto:` sent to the push services |
+| `BREVO_API_KEY` | A Brevo **API** key (starts with `xkeysib-`, not an SMTP key) |
+| `EMAIL_FROM` | A sender address verified in Brevo |
+| `EMAIL_FROM_NAME` | Sender name (default `Planeta`) |
+| `APP_URL` | Public address of the app, used for links in emails (default `CLIENT_ORIGIN`) |
 
 ## Run
 
@@ -121,7 +144,7 @@ One command starts the server (port 4000) and the client (port 5173), with both 
 npm test
 ```
 
-Runs the server tests. Pl@ntNet, Perenual and the LLM are all mocked, so tests never spend real quota or money.
+Runs the server tests. Pl@ntNet, Perenual, the LLM, push and email are all mocked, so tests never spend real quota or money.
 
 **Warning:** the database tests **delete everything** in the database named by `MONGODB_TEST_URI`. They refuse to run unless its name contains "test". Without `MONGODB_TEST_URI`, those tests are skipped and only the tests that need no database run. There are no client tests yet.
 
@@ -154,6 +177,17 @@ The Pl@ntNet free quota is shared by everyone, so:
 - A care plan takes about 15 to 20 seconds to generate. There is no progress indicator beyond a "preparing" message and no polling.
 - The Haiku model sometimes adds a small tip that goes slightly beyond the data. Switch `CARE_PLAN_MODEL` to Sonnet for more careful wording at about 12 times the cost.
 - No linter is set up yet.
+- The reminder timer runs inside the server process, so a host that puts the server to sleep stops reminders. To be solved at deploy time.
+- Email is the default channel, and stopping it requires logging in (Settings). There is no one-click unsubscribe.
+- Brevo's free plan allows 300 emails a day for all users together.
+- Opening `/due` directly in production needs the server to serve the client's `index.html` for unknown paths. Not set up yet.
+- The app icons are placeholders.
+
+## Privacy
+
+- Stored: email, password hash, city, timezone, your plants, your watering answers and, if you turn push on, the device's push subscription. Photos are not stored.
+- Sent to other services: the photo to Pl@ntNet; the species name to Perenual; plant data (no personal details) to Anthropic; your email address and the reminder text, including plant names, to Brevo. Push messages go through the browser vendor's push service with the content encrypted.
+- There is no account deletion yet.
 
 ## Attribution
 

@@ -111,3 +111,27 @@ What was right: the exact scientific-name match, the four outcomes (three are ca
 5. With data: lock, daily limit, kill switch, then one Anthropic call with the allowlisted data and a JSON schema.
 6. The backend validates the JSON and stores the plan, the model name, the token counts and the placement fingerprint on the plant.
 7. The panel reads `GET /care`: the plan, whether it is stale, and the warnings computed by code.
+
+## Phase 4: reminders (Itay's explanation)
+
+The Phase 4 flow includes reminders with PWA push. Each plant has a watering interval, which comes from the care data API when it has a number of days. Otherwise the user needs to enter how many days, and the app never invents one. Once a day, at the time the user set, the app sends a notification about how many plants need water today. Tapping it opens Planeta on the "due today" screen, and each plant has 3 answers: still moist, was dry (water now), already watered.
+
+### Corrections and gaps
+
+What was right: the interval rule (care data or the user, never invented), one message a day at the user's own time, and the tap leading to the due screen.
+
+1. **"Dry" does not mean "water now" to the app.** It only writes a log line. The plant stays due until the user answers "already watered".
+   - `watered`: last watered = now, next date = now + interval.
+   - `still_moist`: the next date moves 2 days.
+   - `dry`: logged only.
+2. **Push is one of three channels.** The user's setting is push, email (Brevo, the default) or none. Email has no buttons, so it links to the same `/due` screen.
+3. **The message** has the count and up to 3 plant names, and is sent only if something is due. One message covers all the plants.
+4. **Where the interval comes from, exactly.** It is the middle of Perenual's "days between waterings" range. A word such as "Average" is never turned into a number. An interval the user typed always wins. With no interval, the plant never becomes due.
+5. **The part worth explaining in an interview: how "once a day" works.**
+   - A timer inside the server runs every minute. No LLM is involved.
+   - For each user with something due, it reads the time on their clock (their timezone) and checks whether their reminder time has passed.
+   - Before sending, it inserts a row in `reminders` with a unique key on (user, local date). If the row already exists, someone already sent today's message. The database enforces "once", not a variable in memory.
+   - A failed send is marked `failed` and not retried that day. The plants stay due, so tomorrow's message includes them.
+6. **How a push reaches a phone.** The browser gives our server a subscription (an address at Apple's or Google's push service plus keys). The server signs each message with the VAPID private key, the push service delivers it, and the service worker (`sw.js`) shows it, even when the app is closed. On iPhone this works only after "Add to Home Screen".
+7. **Security.** The server only accepts subscription addresses of known push services, so nobody can make it call an internal address (SSRF). Every answer and device is scoped to the logged-in user.
+8. **Known limit.** The timer lives in the server process. A host that puts the server to sleep (Render's free tier) would stop reminders. This has to be solved at deploy time.
