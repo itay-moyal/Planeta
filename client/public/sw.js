@@ -2,6 +2,9 @@
 // background, even when the page is closed. Ours only does two things: show a notification when
 // the server pushes one, and open the app when the notification is tapped. It caches nothing.
 
+// A new version takes over at once instead of waiting for every window to close. Safe because we cache nothing.
+self.addEventListener('install', () => self.skipWaiting());
+
 self.addEventListener('push', (event) => {
   let data = {};
   try {
@@ -32,14 +35,12 @@ self.addEventListener('notificationclick', (event) => {
   }
   event.waitUntil(
     self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then(async (windows) => {
-      for (const w of windows) {
-        if ('focus' in w) {
-          await w.focus();
-          if ('navigate' in w) await w.navigate(target.href).catch(() => {});
-          return undefined;
-        }
-      }
-      return self.clients.openWindow(target.href);
+      const open = windows.find((w) => 'focus' in w);
+      if (!open) return self.clients.openWindow(target.href);
+      // The app is already open: ask it to change screens itself (see App.jsx). Loading a new page
+      // from here (WindowClient.navigate) did not work on iPhone.
+      open.postMessage({ type: 'open', path: target.pathname });
+      return open.focus().catch(() => {});
     }),
   );
 });

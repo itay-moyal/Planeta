@@ -54,7 +54,8 @@ export default function PushSetup() {
     if (result !== 'granted') return;
     const reg = await navigator.serviceWorker.ready;
     const sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: keyToBytes(info.publicKey) });
-    await api('/api/push/subscribe', { method: 'POST', json: sub.toJSON() });
+    const { devices } = await api('/api/push/subscribe', { method: 'POST', json: sub.toJSON() });
+    setInfo((i) => ({ ...i, devices }));
     setSubscribed(true);
     await refreshUser();
     setNote('התזכורות הופעלו ✓');
@@ -64,7 +65,8 @@ export default function PushSetup() {
     const reg = await navigator.serviceWorker.ready;
     const sub = await reg.pushManager.getSubscription();
     if (sub) {
-      await api('/api/push/subscribe', { method: 'DELETE', json: { endpoint: sub.endpoint } });
+      const { devices } = await api('/api/push/subscribe', { method: 'DELETE', json: { endpoint: sub.endpoint } });
+      setInfo((i) => ({ ...i, devices }));
       await sub.unsubscribe();
     }
     setSubscribed(false);
@@ -110,12 +112,25 @@ export default function PushSetup() {
       </>
     );
   } else {
-    body = <button type="button" className="primary" onClick={enable} disabled={busy}>{busy ? 'מפעיל...' : 'הפעלת תזכורות בטלפון'}</button>;
+    body = (
+      <button type="button" className="primary" onClick={enable} disabled={busy}>
+        {busy ? 'מפעיל...' : info.devices > 0 ? 'הפעלת תזכורות גם במכשיר הזה' : 'הפעלת תזכורות במכשיר הזה'}
+      </button>
+    );
   }
+
+  // Every device has to allow notifications itself, so say when another one already does.
+  const elsewhere = Boolean(info?.configured && info.devices > 0 && !subscribed);
 
   return (
     <section className="push-box">
-      <h2>תזכורות בטלפון</h2>
+      <h2>תזכורות בהתראות</h2>
+      {elsewhere && (
+        <p>
+          <span className="success">✓ תזכורות פעילות במכשיר אחר שלך.</span>{' '}
+          <button type="button" className="link-button" onClick={sendTest} disabled={busy}>שליחת התראת בדיקה אליו</button>
+        </p>
+      )}
       {body}
       {note && <p className="success">{note}</p>}
       {error && <p className="error">{error}</p>}

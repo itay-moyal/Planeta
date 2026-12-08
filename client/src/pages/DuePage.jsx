@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useLocation } from 'react-router-dom';
 import { api } from '../api.js';
 
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -17,14 +17,18 @@ export default function DuePage() {
   const [busyId, setBusyId] = useState(null);
   const [error, setError] = useState('');
 
+  const { key } = useLocation(); // changes on every navigation here, also a notification tap while already on this screen
+
   useEffect(() => {
+    setError('');
+    setDryIds([]);
     api('/api/plants/due')
       .then((data) => setPlants(data.plants))
       .catch((err) => {
         setError(err.message);
         setPlants([]);
       });
-  }, []);
+  }, [key]);
 
   async function answer(plant, action) {
     setBusyId(plant.id);

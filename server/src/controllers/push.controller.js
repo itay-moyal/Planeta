@@ -27,7 +27,7 @@ export async function unsubscribeHandler(req, res, next) {
 
 export async function testHandler(req, res, next) {
   try {
-    const delivered = await sendToUser(req.userId, { title: 'Planeta', body: 'זו התראת בדיקה. התזכורות עובדות ✓', url: '/plants' });
+    const delivered = await sendToUser(req.userId, { title: 'Planeta', body: 'זו התראת בדיקה. התזכורות עובדות ✓', url: '/due' }); // same screen a real reminder opens
     res.json({ delivered });
   } catch (err) {
     next(err);
