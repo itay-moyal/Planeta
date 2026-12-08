@@ -156,6 +156,21 @@ npm run build
 
 Builds the client into `client/dist`.
 
+## Deploy (Render)
+
+One web service serves both the API and the built client.
+
+| Setting | Value |
+|---|---|
+| Build command | `npm --prefix server install && npm --prefix client install --include=dev && npm run build` |
+| Start command | `npm --prefix server start` |
+| Health check path | `/api/health` |
+| Node version | from `.node-version` |
+
+- Set the variables from the table above in the Render dashboard (no `.env` file there). Also set `TRUST_PROXY=1`, `COOKIE_SECURE=true`, and `APP_URL` and `CLIENT_ORIGIN` to the service's address.
+- Use a database separate from your local one, or both servers send reminders to the same users. Allow Render's [outbound IP ranges](https://render.com/docs/static-outbound-ip-addresses) in Atlas.
+- [Free web services](https://render.com/docs/free) sleep after 15 minutes without traffic, which stops reminders.
+
 ## Daily limits
 
 The Pl@ntNet free quota is shared by everyone, so:
@@ -180,7 +195,6 @@ The Pl@ntNet free quota is shared by everyone, so:
 - The reminder timer runs inside the server process, so a host that puts the server to sleep stops reminders. To be solved at deploy time.
 - Email is the default channel, and stopping it requires logging in (Settings). There is no one-click unsubscribe.
 - Brevo's free plan allows 300 emails a day for all users together.
-- Opening `/due` directly in production needs the server to serve the client's `index.html` for unknown paths. Not set up yet.
 - The app icons are placeholders.
 
 ## Privacy

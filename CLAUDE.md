@@ -112,6 +112,7 @@
 **Phase 2: accounts, confirm and save** — sign-up/login, user settings (city, timezone), pick a candidate, save plant + placement per user, plants list page, visitor teaser and claim after sign-up. Includes the cross-user access tests.
 **Phase 3: care data and plan** — fetch + cache care data, one LLM call per plant, show the Hebrew care plan, warnings (pet toxicity, planter conflicts).
 **Phase 4: reminders** — scheduler (per-user timezone), PWA web push, email fallback, the "due today" answer screen, watering log. Telegram and WhatsApp only if time allows.
+**Private deploy (moved here from phase 6)** — deploy to Render before phase 5, to test push on a real iPhone and start collecting watering answers. The URL stays private until phase 6.
 **Phase 5: weather and learning** — Open-Meteo, interval adaptation (ML v1), agent with tools.
 **Phase 6: evaluation and polish** — eval set, results, README with architecture diagram, deploy to Render (the live URL interviewers use; before it, re-read the Pl@ntNet terms for hosted use). No demo mode.
 

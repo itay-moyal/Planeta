@@ -1,3 +1,5 @@
+import { fileURLToPath } from 'node:url';
+
 export const config = {
   port: Number(process.env.PORT) || 4000,
   plantnetApiKey: process.env.PLANTNET_API_KEY || '',
@@ -31,5 +33,9 @@ export const config = {
   // The reminder scheduler runs inside the server process (off in tests, or with SCHEDULER_ENABLED=false)
   schedulerEnabled: process.env.SCHEDULER_ENABLED !== 'false' && process.env.NODE_ENV !== 'test',
   pendingTtlMinutes: 30,
+  // How many proxies sit in front of the server (Render: 1). 0 locally. Without it every visitor has the proxy's IP.
+  trustProxy: Number(process.env.TRUST_PROXY) || 0,
+  // The built client, served by Express when it exists (production). In development Vite serves it instead.
+  clientDist: process.env.CLIENT_DIST || fileURLToPath(new URL('../../client/dist', import.meta.url)),
   clientOrigin: process.env.CLIENT_ORIGIN || 'http://localhost:5173',
 };
