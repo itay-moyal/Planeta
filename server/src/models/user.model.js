@@ -6,6 +6,8 @@ const userSchema = new mongoose.Schema({
   city: { type: String, trim: true, default: '' },
   timezone: { type: String, default: 'Asia/Jerusalem' },
   language: { type: String, default: 'he' },
+  // The city's coordinates for weather, looked up once when the city is saved. City level only, never an address.
+  weatherPlace: { type: new mongoose.Schema({ lat: Number, lon: Number, name: String, country: String }, { _id: false }), default: null },
   notificationChannel: { type: String, enum: ['push', 'telegram', 'whatsapp', 'email', 'none'], default: 'email' },
   channelAddress: { type: String, default: '' },
   reminderTime: { type: String, default: '09:00' }, // local time of day (the user's timezone) for the daily watering reminder

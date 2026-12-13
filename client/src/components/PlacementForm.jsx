@@ -27,6 +27,8 @@ export default function PlacementForm({ initial = {}, submitLabel, onSubmit }) {
   const [lightLevel, setLightLevel] = useState(p.lightLevel ?? '');
   const [sunExposure, setSunExposure] = useState(p.sunExposure ?? '');
   const [potSizeNotes, setPotSizeNotes] = useState(p.potSizeNotes ?? '');
+  const [rainChoice, setRainChoice] = useState(p.rainExposed ?? null); // null = not chosen: a garden gets rain, a balcony does not
+  const rainExposed = rainChoice ?? location === 'garden';
   const [planters, setPlanters] = useState([]);
   const [planterChoice, setPlanterChoice] = useState(initial.planterId ?? 'none'); // 'none' | 'new' | planter id
   const [newPlanter, setNewPlanter] = useState({ name: '', sunExposure: '', sizeNotes: '' });
@@ -43,7 +45,7 @@ export default function PlacementForm({ initial = {}, submitLabel, onSubmit }) {
     }
     // Pot size only applies to the balcony: a garden plant is in the ground.
     const pot = location === 'balcony' && potSizeNotes.trim() && { potSizeNotes };
-    return { location, ...(sunExposure && { sunExposure }), ...pot };
+    return { location, rainExposed, ...(sunExposure && { sunExposure }), ...pot };
   }
 
   async function onFormSubmit(e) {
@@ -96,6 +98,10 @@ export default function PlacementForm({ initial = {}, submitLabel, onSubmit }) {
       ) : (
         <>
           <Select label="חשיפה לשמש" value={sunExposure} onChange={setSunExposure} options={SUNS} />
+          <label className="check">
+            <input type="checkbox" checked={rainExposed} onChange={(e) => setRainChoice(e.target.checked)} />
+            חשוף לגשם
+          </label>
           {location === 'balcony' && (
             <label>
               גודל העציץ (אופציונלי)

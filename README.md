@@ -14,7 +14,7 @@ Built as a portfolio project in phases. See `CLAUDE.md` for the full plan.
 | 2 | Accounts, confirm and save plants, plants list, daily limits | Done |
 | 3 | Care data and an LLM-written care plan | Done |
 | 4 | Watering reminders (web push, email) and the watering log | Built; web push tested on an iPhone |
-| 5 | Weather and watering-interval learning | Not built |
+| 5 | Weather and watering-interval learning | Weather built; interval learning and the agent not yet |
 | 6 | Evaluation of identification accuracy, deploy | Not built |
 
 There is no demo mode and no sample data. Everything you see comes from a real account.
@@ -27,6 +27,7 @@ There is no demo mode and no sample data. Everything you see comes from a real a
 - Placement: indoor (window direction, light level), balcony (sun exposure, pot size) or garden (sun exposure), optionally in a shared planter or garden bed.
 - A plants list with edit and delete, and a settings page (city, timezone, reminder time and channel).
 - A watering interval per plant, taken from the care data when it gives a number of days, or typed by the user. The app never invents one.
+- Weather adjustments for outdoor plants: rain postpones, heat pulls forward (see below).
 - A "due today" screen with three answers: already watered, still moist, dry.
 - One daily reminder per user at the time they chose, by web push or email, or none.
 - A care panel per plant: care data for the species from [Perenual](https://perenual.com) (cached, shared between users) and a short Hebrew care plan written by an LLM (Anthropic) from that data and the plant's placement. The plan is marked as AI-written.
@@ -73,6 +74,19 @@ There is no demo mode and no sample data. Everything you see comes from a real a
 3. Before sending, it inserts a row that is unique per user and local date, so each user gets at most one message a day. A failed send is not retried that day.
 4. One short Hebrew message covers all due plants, sent by the user's channel. No LLM is involved.
 5. The message opens `/due`. "Already watered" schedules the next date, "still moist" waits 2 more days, "dry" is only logged and the plant stays due. These are fixed rules, not learning.
+
+## How weather changes the schedule
+
+Plain rules in code, using [Open-Meteo](https://open-meteo.com). No LLM, and nothing is learned.
+
+- Saving a city in Settings looks up its coordinates once (city level, never an address).
+- When a user's reminder time arrives, the server reads yesterday's and today's rain and today's highest temperature for that city. Forecasts are cached for 3 hours.
+- **Rain:** 5 mm or more (yesterday and today together) postpones a due, rain-exposed plant by 2 days. Gardens count as exposed, balconies only if the user ticked "exposed to rain".
+- **Heat:** at 32°C or more, an outdoor plant due within a day is included today, unless it was watered today.
+- The plant shows why it moved. The user's next answer removes the note.
+- If the city is unknown or the service is down, reminders go out as without weather.
+- The three numbers are first guesses, not horticultural advice. They are constants in `watering.service.js`.
+- Adjustments happen when the reminder runs, so users who turned reminders off get none.
 
 ### Reminders on an iPhone
 
@@ -199,12 +213,12 @@ The Pl@ntNet free quota is shared by everyone, so:
 
 ## Privacy
 
-- Stored: email, password hash, city, timezone, your plants, your watering answers and, if you turn push on, the device's push subscription. Photos are not stored.
-- Sent to other services: the photo to Pl@ntNet; the species name to Perenual; plant data (no personal details) to Anthropic; your email address and the reminder text, including plant names, to Brevo. Push messages go through the browser vendor's push service with the content encrypted.
+- Stored: email, password hash, city (and its coordinates), timezone, your plants, your watering answers and, if you turn push on, the device's push subscription. Photos are not stored.
+- Sent to other services: the photo to Pl@ntNet; the species name to Perenual; your city name, and then its coordinates, to Open-Meteo; plant data (no personal details) to Anthropic; your email address and the reminder text, including plant names, to Brevo. Push messages go through the browser vendor's push service with the content encrypted.
 - There is no account deletion yet.
 
 ## Attribution
 
-Plant identification by [Pl@ntNet](https://plantnet.org). Care data from [Perenual](https://perenual.com). Care plans are written by Anthropic's Claude from that data.
+Plant identification by [Pl@ntNet](https://plantnet.org). Care data from [Perenual](https://perenual.com). Care plans are written by Anthropic's Claude from that data. Weather data by [Open-Meteo.com](https://open-meteo.com/) under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/); city locations from [GeoNames](https://www.geonames.org). Open-Meteo's free API is for [non-commercial use](https://open-meteo.com/en/terms) only.
 
 Before this app is opened to the public, these must be checked (planned for Phase 6): Pl@ntNet's terms for hosted, multi-user apps and for caching, and Perenual's terms for commercial use and data storage.

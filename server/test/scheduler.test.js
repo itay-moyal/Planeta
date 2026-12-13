@@ -161,7 +161,7 @@ describe.skipIf(!dbTestsEnabled)('scheduler with a test database', () => {
     await mkPlant(a._id, 'plant of A', hoursBefore(JER_0900, 5));
     await mkPlant(b._id, 'plant of B', new Date(JER_0900.getTime() + 86400000)); // B has nothing due
     const result = await runReminders({ now: JER_0900, channelFor });
-    expect(result[b._id.toString()]).toBeUndefined();
+    expect(result[b._id.toString()]).toBe('nothing_due'); // checked (due within a day, heat could pull it), nothing sent
     expect(channel.send).toHaveBeenCalledTimes(1);
     expect(channel.send.mock.calls[0][1].body).toContain('plant of A');
     expect(channel.send.mock.calls[0][1].body).not.toContain('plant of B');

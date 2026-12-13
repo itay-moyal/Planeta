@@ -16,6 +16,7 @@ const plantSchema = new mongoose.Schema({
     lightLevel: { type: String, enum: ['low', 'medium', 'high'] },
     sunExposure: { type: String, enum: ['full', 'partial', 'shade'] },
     potSizeNotes: { type: String },
+    rainExposed: { type: Boolean }, // outdoor only; absent = garden yes, balcony no
   },
   planterId: { type: mongoose.Schema.Types.ObjectId, ref: 'Planter', default: null },
   // Care plan (see care.service.js). `placementKey` is a hash of the placement the plan was written for.
@@ -35,6 +36,8 @@ const plantSchema = new mongoose.Schema({
     intervalSource: { type: String, enum: ['care_data', 'user'] },
     lastWateredAt: { type: Date, default: null },
     nextDueAt: { type: Date, default: null },
+    // Set when the weather moved nextDueAt, so the app can say why. Cleared by the user's next answer.
+    weatherNote: { type: new mongoose.Schema({ kind: { type: String, enum: ['rain', 'heat'] }, at: Date }, { _id: false }), default: null },
   },
   createdAt: { type: Date, default: Date.now },
 });

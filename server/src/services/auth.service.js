@@ -14,6 +14,7 @@ export function toPublicUser(user) {
     id: user._id.toString(),
     email: user.email,
     city: user.city,
+    weatherPlace: user.weatherPlace ? [user.weatherPlace.name, user.weatherPlace.country].filter(Boolean).join(', ') : null,
     timezone: user.timezone,
     language: user.language,
     notificationChannel: user.notificationChannel,

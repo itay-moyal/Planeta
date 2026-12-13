@@ -38,7 +38,7 @@ export async function setUserInterval(userId, plantId, intervalDays, now = new D
   if (!Number.isInteger(intervalDays) || intervalDays < 1 || intervalDays > MAX_INTERVAL_DAYS) throw bad();
   const plant = await findOwnPlant(userId, plantId);
   await Plant.updateOne({ _id: plant._id, userId }, {
-    $set: { 'watering.intervalDays': intervalDays, 'watering.intervalSource': 'user', 'watering.nextDueAt': dueFrom(plant, intervalDays, now) },
+    $set: { 'watering.intervalDays': intervalDays, 'watering.intervalSource': 'user', 'watering.nextDueAt': dueFrom(plant, intervalDays, now), 'watering.weatherNote': null },
   });
   return findOwnPlant(userId, plantId);
 }
@@ -61,9 +61,44 @@ export async function recordAnswer(userId, plantId, input, now = new Date()) {
   } else if (input.action === 'still_moist' && plant.watering?.nextDueAt) {
     set['watering.nextDueAt'] = new Date(now.getTime() + SNOOZE_DAYS * DAY_MS);
   }
+  if (input.action !== 'dry') set['watering.weatherNote'] = null; // the user's answer replaces the weather's change
   await WateringLog.create({ userId, plantId: plant._id, at: now, action: input.action, source });
   if (Object.keys(set).length) await Plant.updateOne({ _id: plant._id, userId }, { $set: set });
   return findOwnPlant(userId, plantId);
+}
+
+// Weather rules (fixed rules, not learning). The thresholds are first guesses, to be tuned on real use.
+export const RAIN_MM = 5; // yesterday + today
+export const HOT_C = 32; // today's maximum
+export const RAIN_DELAY_DAYS = 2;
+
+export const isOutdoor = (plant) => plant.placement.location !== 'indoor';
+// A garden is under the open sky; a balcony is often covered, so it counts only if the user said so.
+export const isRainExposed = (plant) => isOutdoor(plant) && (plant.placement.rainExposed ?? plant.placement.location === 'garden');
+
+async function reschedule(plant, nextDueAt, kind, now) {
+  await Plant.updateOne({ _id: plant._id, userId: plant.userId }, { $set: { 'watering.nextDueAt': nextDueAt, 'watering.weatherNote': { kind, at: now } } });
+}
+
+// Takes the plants due within a day and returns those to remind about now:
+//  rain -> a due, rain-exposed plant is postponed
+//  heat -> an outdoor plant due within a day is pulled forward to now (unless it was watered today)
+export async function applyWeather(plants, weather, { now, wateredToday }) {
+  const due = [];
+  for (const plant of plants) {
+    const isDue = plant.watering.nextDueAt <= now;
+    const rained = Boolean(weather) && weather.rainMm >= RAIN_MM && isRainExposed(plant);
+    if (isDue && rained) {
+      await reschedule(plant, new Date(now.getTime() + RAIN_DELAY_DAYS * DAY_MS), 'rain', now);
+      await WateringLog.create({ userId: plant.userId, plantId: plant._id, at: now, action: 'skipped_rain', source: 'weather' });
+    } else if (isDue) {
+      due.push(plant);
+    } else if (weather && weather.maxTempC >= HOT_C && isOutdoor(plant) && !rained && !wateredToday(plant.watering.lastWateredAt)) {
+      await reschedule(plant, now, 'heat', now);
+      due.push(plant);
+    }
+  }
+  return due;
 }
 
 // The user's plants whose reminder date has come.

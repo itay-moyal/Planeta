@@ -1,4 +1,4 @@
-import { describe, it, expect, beforeAll, afterAll } from 'vitest';
+import { describe, it, expect, beforeAll, afterAll, vi } from 'vitest';
 import request from 'supertest';
 import mongoose from 'mongoose';
 
@@ -50,6 +50,8 @@ describe.skipIf(!dbTestsEnabled)('settings with a test database', () => {
   let idB;
 
   beforeAll(async () => {
+    // Saving a city looks it up in Open-Meteo: tests must not use the network.
+    vi.stubGlobal('fetch', vi.fn(async () => ({ ok: true, json: async () => ({}) })));
     await mongoose.connect(TEST_URI);
     await mongoose.connection.dropDatabase();
     await mongoose.model('User').syncIndexes();
@@ -59,6 +61,7 @@ describe.skipIf(!dbTestsEnabled)('settings with a test database', () => {
     idB = (await agentB.post('/api/auth/signup').send(b).expect(201)).body.user.id;
   });
   afterAll(async () => {
+    vi.unstubAllGlobals();
     await mongoose.connection.dropDatabase();
     await mongoose.disconnect();
   });

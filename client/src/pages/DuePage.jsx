@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { api } from '../api.js';
+import { WEATHER_NOTES } from '../weatherNotes.js';
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 
@@ -64,6 +65,7 @@ export default function DuePage() {
                   <strong>{plant.name}</strong>
                   <div className="sci">{plant.species.scientificName}</div>
                   <div className="due-note">{overdueText(plant.watering.nextDueAt)}</div>
+                  {plant.watering.weatherNote && <div className="due-note">{WEATHER_NOTES[plant.watering.weatherNote]}</div>}
                 </div>
               </div>
               <div className="due-answers">

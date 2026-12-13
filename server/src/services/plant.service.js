@@ -26,6 +26,7 @@ export function toPublicPlant(p) {
       intervalSource: p.watering?.intervalSource ?? null,
       lastWateredAt: p.watering?.lastWateredAt ?? null,
       nextDueAt: p.watering?.nextDueAt ?? null,
+      weatherNote: p.watering?.weatherNote?.kind ?? null,
     },
     createdAt: p.createdAt,
   };
@@ -34,6 +35,7 @@ export function toPublicPlant(p) {
 // Builds a clean placement object. Fields belonging to the other location are rejected.
 export function validatePlacement(p) {
   if (!p || typeof p !== 'object') throw bad();
+  if (p.rainExposed !== undefined && (p.location === 'indoor' || typeof p.rainExposed !== 'boolean')) throw bad();
   if (p.location === 'indoor') {
     if (p.sunExposure !== undefined || p.potSizeNotes !== undefined) throw bad();
     const out = { location: 'indoor' };
@@ -50,6 +52,7 @@ export function validatePlacement(p) {
   if (p.location === 'balcony') {
     if (p.windowDirection !== undefined || p.lightLevel !== undefined) throw bad();
     const out = { location: 'balcony' };
+    if (p.rainExposed !== undefined) out.rainExposed = p.rainExposed;
     if (p.sunExposure !== undefined) {
       if (!SUN.includes(p.sunExposure)) throw bad();
       out.sunExposure = p.sunExposure;
@@ -64,6 +67,7 @@ export function validatePlacement(p) {
     // In the ground: sun exposure only (no window, no light level, no pot size).
     if (p.windowDirection !== undefined || p.lightLevel !== undefined || p.potSizeNotes !== undefined) throw bad();
     const out = { location: 'garden' };
+    if (p.rainExposed !== undefined) out.rainExposed = p.rainExposed;
     if (p.sunExposure !== undefined) {
       if (!SUN.includes(p.sunExposure)) throw bad();
       out.sunExposure = p.sunExposure;

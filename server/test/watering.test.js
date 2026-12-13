@@ -92,7 +92,7 @@ describe.skipIf(!dbTestsEnabled)('watering with a test database', () => {
     const noDays = await save(A, 'Category only');
     await A.post(`/api/plants/${noDays}/care`).expect(200);
     const w2 = (await A.get('/api/plants')).body.plants.find((p) => p.id === noDays).watering;
-    expect(w2).toEqual({ intervalDays: null, intervalSource: null, lastWateredAt: null, nextDueAt: null });
+    expect(w2).toEqual({ intervalDays: null, intervalSource: null, lastWateredAt: null, nextDueAt: null, weatherNote: null });
   });
 
   it('a user-set interval wins and is not overwritten when the plan is regenerated', async () => {

@@ -5,6 +5,9 @@
 .form label { display: flex; flex-direction: column; gap: 4px; }
 .form input { padding: 10px; border: 1px solid var(--color-border); border-radius: 8px; font-size: 1rem; }
 .form select { padding: 10px; border: 1px solid var(--color-border); border-radius: 8px; font-size: 1rem; background: var(--color-card); }
+.form label.check { flex-direction: row; align-items: center; gap: 8px; }
+.form label.check input { width: 20px; height: 20px; padding: 0; accent-color: var(--color-primary); }
+.form-hint { margin: -6px 0 0; font-size: 0.85em; color: var(--color-muted); }
 .subform { border: 1px solid var(--color-border); border-radius: 8px; display: flex; flex-direction: column; gap: 12px; }
 
 .primary { display: block; text-align: center; padding: 12px; background: var(--color-primary); color: var(--color-on-primary); border: none; border-radius: 12px; font-size: 1rem; text-decoration: none; cursor: pointer; }

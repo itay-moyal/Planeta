@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { api } from '../api.js';
+import { WEATHER_NOTES } from '../weatherNotes.js';
 
 const MAX_DAYS = 365; // same limit as the server
 
@@ -35,6 +36,7 @@ export default function IntervalEditor({ plant, onSaved }) {
 
   return (
     <div className="interval">
+      {plant.watering.weatherNote && <p>{WEATHER_NOTES[plant.watering.weatherNote]}</p>}
       {!interval && !editing && <p>לא הוגדר מרווח השקיה, ולכן אין תזכורות לצמח הזה.</p>}
       {interval && !editing && (
         <p>

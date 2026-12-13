@@ -52,6 +52,13 @@ export default function SettingsPage() {
           עיר (לתחזית מזג האוויר)
           <input value={city} onChange={(e) => setCity(e.target.value)} maxLength={60} />
         </label>
+        <p className="form-hint">
+          {user.weatherPlace ? `✓ מזג האוויר לפי: ${user.weatherPlace}`
+            : user.city ? 'עוד לא זיהינו את העיר, ולכן אין התאמות למזג אוויר. נסו לשמור שוב.'
+              : 'בלי עיר אין התאמות למזג אוויר.'}
+          <br />
+          נתוני מזג אוויר: <a href="https://open-meteo.com/" target="_blank" rel="noreferrer">Open-Meteo.com</a> (CC BY 4.0), מיקומים: GeoNames.
+        </p>
         <label>
           אזור זמן
           <select value={timezone} onChange={(e) => setTimezone(e.target.value)} dir="ltr">

@@ -3,8 +3,11 @@ import { Reminder } from '../models/reminder.model.js';
 import { User } from '../models/user.model.js';
 import { getChannel } from '../notifications/index.js';
 import { DEFAULT_REMINDER_TIME } from './user.service.js';
+import { applyWeather, isOutdoor } from './watering.service.js';
+import { getWeather } from './weather.service.js';
 
 const MAX_NAMES = 3;
+const DAY_MS = 24 * 60 * 60 * 1000;
 
 // The date and minutes-since-midnight on the user's wall clock (Intl handles daylight saving time).
 export function localClock(now, timeZone) {
@@ -28,12 +31,19 @@ export function buildMessage(plants) {
 }
 
 // Sends this user's reminder if it is time and none went out today. Returns what happened (used by tests).
-async function remindUser(user, now, channelFor) {
+async function remindUser(user, now, channelFor, weatherFor) {
   if (user.notificationChannel === 'none') return 'opted_out'; // the user asked for no reminders
   const clock = localClock(now, user.timezone);
   if (clock.minutes < toMinutes(user.reminderTime || DEFAULT_REMINDER_TIME)) return 'early';
 
-  const plants = await Plant.find({ userId: user._id, 'watering.nextDueAt': { $ne: null, $lte: now } }).sort({ 'watering.nextDueAt': 1 });
+  // Checked before the weather, so that once today's reminder is out the schedule is not touched again today.
+  if (await Reminder.exists({ userId: user._id, localDate: clock.date })) return 'already_sent_today';
+
+  // Plants due within a day: heat may pull tomorrow's forward.
+  const soon = await Plant.find({ userId: user._id, 'watering.nextDueAt': { $ne: null, $lte: new Date(now.getTime() + DAY_MS) } }).sort({ 'watering.nextDueAt': 1 });
+  const weather = user.weatherPlace && soon.some(isOutdoor) ? await weatherFor(user.weatherPlace, user.timezone) : null;
+  const wateredToday = (at) => Boolean(at) && localClock(at, user.timezone).date === clock.date;
+  const plants = await applyWeather(soon, weather, { now, wateredToday });
   if (plants.length === 0) return 'nothing_due';
 
   const channel = channelFor(user);
@@ -56,15 +66,15 @@ async function remindUser(user, now, channelFor) {
 }
 
 // One pass over everyone who has something due. Plain code: no LLM anywhere in the reminder path.
-export async function runReminders({ now = new Date(), channelFor = getChannel } = {}) {
-  const userIds = await Plant.distinct('userId', { 'watering.nextDueAt': { $ne: null, $lte: now } });
+export async function runReminders({ now = new Date(), channelFor = getChannel, weatherFor = getWeather } = {}) {
+  const userIds = await Plant.distinct('userId', { 'watering.nextDueAt': { $ne: null, $lte: new Date(now.getTime() + DAY_MS) } });
   if (userIds.length === 0) return {};
-  const users = await User.find({ _id: { $in: userIds } }, 'timezone reminderTime notificationChannel');
+  const users = await User.find({ _id: { $in: userIds } }, 'timezone reminderTime notificationChannel weatherPlace');
   const results = {};
   for (const user of users) {
     let outcome;
     try {
-      outcome = await remindUser(user, now, channelFor);
+      outcome = await remindUser(user, now, channelFor, weatherFor);
     } catch (err) {
       console.error('Reminder step failed:', err.message); // message only: no ids, no plant names
       outcome = 'error'; // for example an invalid stored timezone: skip this user, carry on with the others
