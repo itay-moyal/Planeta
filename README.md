@@ -13,7 +13,7 @@ Built as a portfolio project in phases. See `CLAUDE.md` for the full plan.
 | 1 | Photo upload and identification with Pl@ntNet | Done |
 | 2 | Accounts, confirm and save plants, plants list, daily limits | Done |
 | 3 | Care data and an LLM-written care plan | Done |
-| 4 | Watering reminders (web push, email) and the watering log | Built; push on a real phone not yet tested |
+| 4 | Watering reminders (web push, email) and the watering log | Built; web push tested on an iPhone |
 | 5 | Weather and watering-interval learning | Not built |
 | 6 | Evaluation of identification accuracy, deploy | Not built |
 
@@ -76,7 +76,7 @@ There is no demo mode and no sample data. Everything you see comes from a real a
 
 ### Reminders on an iPhone
 
-Web push needs HTTPS, and on iOS (16.4 or later) the app must first be added to the Home Screen: open the site in Safari, Share, "Add to Home Screen", open Planeta from the icon, log in, then turn reminders on in Settings. **This has not been tested on a real phone yet**, because the app is not deployed.
+Web push needs HTTPS, and on iOS (16.4 or later) the app must first be added to the Home Screen: open the site in Safari, Share, "Add to Home Screen", open Planeta from the icon, log in, then turn reminders on in Settings. Tested on an iPhone against the deployed app (December 2026): the test notification, the tap opening `/due`, and the scheduled daily reminder.
 
 ## Setup
 
