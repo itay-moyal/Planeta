@@ -1,6 +1,5 @@
 import { useState } from 'react';
 import { api } from '../api.js';
-import { WEATHER_NOTES } from '../weatherNotes.js';
 
 const MAX_DAYS = 365; // same limit as the server
 
@@ -11,7 +10,6 @@ export default function IntervalEditor({ plant, onSaved }) {
   const [value, setValue] = useState(interval ? String(interval) : '');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
-  const [watered, setWatered] = useState(false);
   const suggested = plant.suggestedIntervalDays;
 
   // Sends one change to the server and hands the updated plant back to the list.
@@ -33,7 +31,6 @@ export default function IntervalEditor({ plant, onSaved }) {
     setValue(String(days));
     setEditing(false);
   });
-  const markWatered = () => send('water', 'POST', { action: 'watered' }, () => setWatered(true));
 
   function onSubmit(e) {
     e.preventDefault(); // the form has noValidate, so the browser's own (non-Hebrew) messages never appear
@@ -49,16 +46,12 @@ export default function IntervalEditor({ plant, onSaved }) {
 
   return (
     <div className="interval">
-      {plant.watering.weatherNote && <p>{WEATHER_NOTES[plant.watering.weatherNote]}</p>}
       {!interval && !editing && <p>לא הוגדר מרווח השקיה, ולכן אין תזכורות לצמח הזה.</p>}
       {interval && !editing && (
         <p>
           מושקה כל {interval} ימים ({source}){' '}
           <button type="button" className="link-button" onClick={() => setEditing(true)}>שינוי</button>
         </p>
-      )}
-      {interval && !editing && (
-        <button type="button" className="primary small" onClick={markWatered} disabled={busy || watered}>{watered ? 'נרשם ✓' : 'השקיתי'}</button>
       )}
       {suggested && !editing && (
         <p>

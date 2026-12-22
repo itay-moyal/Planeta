@@ -4,6 +4,7 @@ import { api } from '../api.js';
 import CarePanel from '../components/CarePanel.jsx';
 import IntervalEditor from '../components/IntervalEditor.jsx';
 import PlacementForm,{ LIGHTS, SUNS, WINDOWS } from '../components/PlacementForm.jsx';
+import WateringActions from '../components/WateringActions.jsx';
 
 const label = (pairs, value) => pairs.find(([v]) => v === value)?.[1];
 
@@ -35,6 +36,8 @@ export default function PlantsPage() {
         setPlants([]);
       });
   }, []);
+
+  const replacePlant = (saved) => setPlants((list) => list.map((p) => (p.id === saved.id ? saved : p)));
 
   async function savePlant(plant, { name, placement, planterId }) {
     const data = await api(`/api/plants/${plant.id}`, { method: 'PATCH', json: { name, placement, planterId } });
@@ -91,7 +94,10 @@ export default function PlantsPage() {
               </div>
             )}
             {editingId !== plant.id && (
-              <IntervalEditor plant={plant} onSaved={(p) => setPlants((list) => list.map((x) => (x.id === p.id ? p : x)))} />
+              <>
+                <WateringActions plant={plant} source="user" onSaved={replacePlant} />
+                <IntervalEditor plant={plant} onSaved={replacePlant} />
+              </>
             )}
             {editingId !== plant.id && <CarePanel plantId={plant.id} placementSig={JSON.stringify(plant.placement)} />}
             {editingId === plant.id && (

@@ -28,8 +28,8 @@ There is no demo mode and no sample data. Everything you see comes from a real a
 - A plants list with edit and delete, and a settings page (city, timezone, reminder time and channel).
 - A watering interval per plant, taken from the care data when it gives a number of days, or typed by the user. The app never invents one.
 - Weather adjustments for outdoor plants: rain postpones, heat pulls forward (see below).
-- A suggested watering interval from your own answers (see below), and a "watered" button on every plant.
-- A "due today" screen with three answers: already watered, still moist, dry.
+- A suggested watering interval from your own answers (see below).
+- On every plant: when it was last watered, when it is next due, and the answers (watered, still moist once due, dry). The "due today" screen lists only the due ones.
 - One daily reminder per user at the time they chose, by web push or email, or none.
 - A care panel per plant: care data for the species from [Perenual](https://perenual.com) (cached, shared between users) and a short Hebrew care plan written by an LLM (Anthropic) from that data and the plant's placement. The plan is marked as AI-written.
 - When Perenual has no data for a species, the app says so. It does not invent care advice.
@@ -74,7 +74,7 @@ There is no demo mode and no sample data. Everything you see comes from a real a
 2. Every minute the server looks for users with due plants whose reminder time has passed in their own timezone.
 3. Before sending, it inserts a row that is unique per user and local date, so each user gets at most one message a day. A failed send is not retried that day.
 4. One short Hebrew message covers all due plants, sent by the user's channel. No LLM is involved.
-5. The message opens `/due`. "Already watered" schedules the next date, "still moist" waits 2 more days, "dry" is only logged and the plant stays due. These are fixed rules, not learning.
+5. The message opens `/due`. "Already watered" schedules the next date, "still moist" waits 2 more days, "dry" is logged and the plant stays due (answered early, it becomes due at once). These are fixed rules, not learning.
 
 ## How weather changes the schedule
 

@@ -46,7 +46,7 @@ export async function setUserInterval(userId, plantId, intervalDays, now = new D
 // Records an answer and moves the schedule:
 //  watered     -> last watered now, next reminder one interval from now
 //  still_moist -> snooze the next reminder by SNOOZE_DAYS
-//  dry         -> only logged; the plant stays due until the user says it was watered
+//  dry         -> due now (if it was not already); stays due until the user says it was watered
 export async function recordAnswer(userId, plantId, input, now = new Date()) {
   if (!input || !ACTIONS.includes(input.action)) throw bad();
   const source = input.source ?? 'user';
@@ -60,8 +60,11 @@ export async function recordAnswer(userId, plantId, input, now = new Date()) {
     if (interval) set['watering.nextDueAt'] = new Date(now.getTime() + interval * DAY_MS);
   } else if (input.action === 'still_moist' && plant.watering?.nextDueAt) {
     set['watering.nextDueAt'] = new Date(now.getTime() + SNOOZE_DAYS * DAY_MS);
+  } else if (input.action === 'dry' && plant.watering?.nextDueAt > now) {
+    set['watering.nextDueAt'] = now;
   }
-  if (input.action !== 'dry') set['watering.weatherNote'] = null; // the user's answer replaces the weather's change
+  // The user's answer replaces the weather's change ("dry" on an already due plant changes nothing).
+  if (input.action !== 'dry' || set['watering.nextDueAt']) set['watering.weatherNote'] = null;
   await WateringLog.create({ userId, plantId: plant._id, at: now, action: input.action, source });
   if (Object.keys(set).length) await Plant.updateOne({ _id: plant._id, userId }, { $set: set });
   return findOwnPlant(userId, plantId);

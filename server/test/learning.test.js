@@ -71,6 +71,16 @@ describe.skipIf(!dbTestsEnabled)('suggestions with a test database', () => {
     await mongoose.disconnect();
   });
 
+  it('"dry" before the date makes the plant due now, for its owner only', async () => {
+    const nextDue = async () => Date.parse((await list(A))[0].watering.nextDueAt);
+    await mongoose.model('Plant').updateOne({ _id: id }, { 'watering.nextDueAt': new Date(Date.now() + 5 * DAY) });
+    await B.post(`/api/plants/${id}/water`).send({ action: 'dry' }).expect(404);
+    expect(await nextDue()).toBeGreaterThan(Date.now() + 4 * DAY);
+    await A.post(`/api/plants/${id}/water`).send({ action: 'dry' }).expect(200);
+    expect(await nextDue()).toBeLessThanOrEqual(Date.now());
+    await mongoose.model('WateringLog').deleteMany({ action: 'dry' });
+  });
+
   it('shows the owner a suggestion, shows another user nothing, and drops it once accepted', async () => {
     expect((await list(A))[0].suggestedIntervalDays).toBe(4);
     expect(await list(B)).toEqual([]);

@@ -1,3 +1,4 @@
+.watering { margin-top: 8px; }
 .due-note { color: var(--color-muted); font-size: 0.9em; margin: 4px 0 0; }
 .due-answers { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
 .due-answer { flex: 1 1 30%; padding: 12px 8px; border: 1px solid var(--color-primary); border-radius: 10px; background: var(--color-card); color: var(--color-primary); font: inherit; cursor: pointer; }
