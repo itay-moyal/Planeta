@@ -1,6 +1,12 @@
 import { createPlant, deletePlant, listPlants, toPublicPlant, updatePlant } from '../services/plant.service.js';
 import { generateCare, getCare } from '../services/care.service.js';
-import { listDue, recordAnswer, setUserInterval } from '../services/watering.service.js';
+import { listDue, recordAnswer, setUserInterval, suggestionsFor } from '../services/watering.service.js';
+
+// The public plant plus the interval its watering history suggests (null when there is nothing to suggest).
+async function withSuggestions(userId, plants) {
+  const suggestions = await suggestionsFor(userId, plants);
+  return plants.map((p) => ({ ...toPublicPlant(p), suggestedIntervalDays: suggestions.get(p._id.toString()) }));
+}
 
 export async function createPlantHandler(req, res, next) {
   try {
@@ -14,7 +20,7 @@ export async function createPlantHandler(req, res, next) {
 export async function listPlantsHandler(req, res, next) {
   try {
     const plants = await listPlants(req.userId);
-    res.json({ plants: plants.map(toPublicPlant) });
+    res.json({ plants: await withSuggestions(req.userId, plants) });
   } catch (err) {
     next(err);
   }
@@ -23,7 +29,7 @@ export async function listPlantsHandler(req, res, next) {
 export async function updatePlantHandler(req, res, next) {
   try {
     const plant = await updatePlant(req.userId, req.params.id, req.body ?? {});
-    res.json({ plant: toPublicPlant(plant) });
+    res.json({ plant: (await withSuggestions(req.userId, [plant]))[0] });
   } catch (err) {
     next(err);
   }
@@ -55,7 +61,8 @@ export async function listDueHandler(req, res, next) {
 
 export async function answerWateringHandler(req, res, next) {
   try {
-    res.json({ plant: toPublicPlant(await recordAnswer(req.userId, req.params.id, req.body ?? {})) });
+    const plant = await recordAnswer(req.userId, req.params.id, req.body ?? {});
+    res.json({ plant: (await withSuggestions(req.userId, [plant]))[0] });
   } catch (err) {
     next(err);
   }

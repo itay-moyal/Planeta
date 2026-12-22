@@ -11,25 +11,38 @@ export default function IntervalEditor({ plant, onSaved }) {
   const [value, setValue] = useState(interval ? String(interval) : '');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
+  const [watered, setWatered] = useState(false);
+  const suggested = plant.suggestedIntervalDays;
 
-  async function onSubmit(e) {
+  // Sends one change to the server and hands the updated plant back to the list.
+  async function send(path, method, json, after) {
+    setError('');
+    setBusy(true);
+    try {
+      const data = await api(`/api/plants/${plant.id}/${path}`, { method, json });
+      onSaved(data.plant);
+      after();
+    } catch (err) {
+      setError(err.message);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  const saveInterval = (days) => send('interval', 'PUT', { intervalDays: days }, () => {
+    setValue(String(days));
+    setEditing(false);
+  });
+  const markWatered = () => send('water', 'POST', { action: 'watered' }, () => setWatered(true));
+
+  function onSubmit(e) {
     e.preventDefault(); // the form has noValidate, so the browser's own (non-Hebrew) messages never appear
     const days = Number(value);
     if (!Number.isInteger(days) || days < 1 || days > MAX_DAYS) {
       setError(`הזינו מספר שלם בין 1 ל-${MAX_DAYS}.`);
       return;
     }
-    setError('');
-    setBusy(true);
-    try {
-      const data = await api(`/api/plants/${plant.id}/interval`, { method: 'PUT', json: { intervalDays: days } });
-      onSaved(data.plant);
-      setEditing(false);
-    } catch (err) {
-      setError(err.message);
-    } finally {
-      setBusy(false);
-    }
+    saveInterval(days);
   }
 
   const source = plant.watering.intervalSource === 'user' ? 'הוגדר על ידך' : 'מנתוני הצמח';
@@ -42,6 +55,15 @@ export default function IntervalEditor({ plant, onSaved }) {
         <p>
           מושקה כל {interval} ימים ({source}){' '}
           <button type="button" className="link-button" onClick={() => setEditing(true)}>שינוי</button>
+        </p>
+      )}
+      {interval && !editing && (
+        <button type="button" className="primary small" onClick={markWatered} disabled={busy || watered}>{watered ? 'נרשם ✓' : 'השקיתי'}</button>
+      )}
+      {suggested && !editing && (
+        <p>
+          לפי התשובות שלך, כדאי להשקות כל {suggested} ימים{' '}
+          <button type="button" className="link-button" onClick={() => saveInterval(suggested)} disabled={busy}>עדכון</button>
         </p>
       )}
       {(editing || !interval) && (

@@ -29,7 +29,7 @@ export async function applyCareInterval(plant, careData, now = new Date()) {
   if (days === null || plant.watering?.intervalSource === 'user') return;
   if (plant.watering?.intervalDays === days && plant.watering?.nextDueAt) return;
   await Plant.updateOne({ _id: plant._id, userId: plant.userId, 'watering.intervalSource': { $ne: 'user' } }, {
-    $set: { 'watering.intervalDays': days, 'watering.intervalSource': 'care_data', 'watering.nextDueAt': dueFrom(plant, days, now) },
+    $set: { 'watering.intervalDays': days, 'watering.intervalSource': 'care_data', 'watering.intervalChangedAt': now, 'watering.nextDueAt': dueFrom(plant, days, now) },
   });
 }
 
@@ -38,7 +38,7 @@ export async function setUserInterval(userId, plantId, intervalDays, now = new D
   if (!Number.isInteger(intervalDays) || intervalDays < 1 || intervalDays > MAX_INTERVAL_DAYS) throw bad();
   const plant = await findOwnPlant(userId, plantId);
   await Plant.updateOne({ _id: plant._id, userId }, {
-    $set: { 'watering.intervalDays': intervalDays, 'watering.intervalSource': 'user', 'watering.nextDueAt': dueFrom(plant, intervalDays, now), 'watering.weatherNote': null },
+    $set: { 'watering.intervalDays': intervalDays, 'watering.intervalSource': 'user', 'watering.intervalChangedAt': now, 'watering.nextDueAt': dueFrom(plant, intervalDays, now), 'watering.weatherNote': null },
   });
   return findOwnPlant(userId, plantId);
 }
@@ -104,4 +104,52 @@ export async function applyWeather(plants, weather, { now, wateredToday }) {
 // The user's plants whose reminder date has come.
 export async function listDue(userId, now = new Date()) {
   return Plant.find({ userId, 'watering.nextDueAt': { $ne: null, $lte: now } }).sort({ 'watering.nextDueAt': 1 });
+}
+
+// Interval suggestion: a fixed, explainable rule (a moving average), not machine learning.
+export const CYCLES = 3;
+
+// What one cycle (watering to watering) says about the interval, in days.
+function cycleDays(cycle, interval) {
+  const daysAfterStart = (at) => Math.round((at - cycle.start) / DAY_MS);
+  const length = daysAfterStart(cycle.end);
+  if (cycle.dryAt && daysAfterStart(cycle.dryAt) < interval) return daysAfterStart(cycle.dryAt); // dried sooner
+  if (cycle.stillMoist) return length; // lasted longer
+  return Math.min(length, interval); // watered early: sooner. On time or late: no evidence for a change.
+}
+
+// logs: one plant's rows, oldest first. Returns a number of days that differs from the current one, or null.
+// Only cycles that started after the interval last changed count, so old answers are not counted twice.
+export function learnedInterval(logs, interval, changedAt = null) {
+  if (!interval) return null;
+  const cycles = [];
+  let open = null;
+  for (const log of logs) {
+    if (log.action === 'watered') {
+      if (open && Math.round((log.at - open.start) / DAY_MS) >= 1 && !open.rained && !(changedAt && open.start < changedAt)) {
+        cycles.push({ ...open, end: log.at });
+      }
+      open = { start: log.at, dryAt: null, stillMoist: false, rained: false }; // a second tap the same day just restarts
+    } else if (open) {
+      if (log.action === 'dry') open.dryAt ??= log.at;
+      if (log.action === 'still_moist') open.stillMoist = true;
+      if (log.action === 'skipped_rain') open.rained = true;
+    }
+  }
+  if (cycles.length < CYCLES) return null;
+  const average = Math.round(cycles.slice(-CYCLES).reduce((sum, c) => sum + cycleDays(c, interval), 0) / CYCLES);
+  const days = Math.min(Math.max(average, 1), MAX_INTERVAL_DAYS);
+  return days === interval ? null : days;
+}
+
+// Map of plant id -> suggestion for these plants. The logs are filtered by the owner too.
+export async function suggestionsFor(userId, plants) {
+  const logs = await WateringLog.find({ userId, plantId: { $in: plants.map((p) => p._id) } }, 'plantId at action').sort({ at: 1 }).lean();
+  const byPlant = new Map();
+  for (const log of logs) {
+    const key = log.plantId.toString();
+    if (!byPlant.has(key)) byPlant.set(key, []);
+    byPlant.get(key).push(log);
+  }
+  return new Map(plants.map((p) => [p._id.toString(), learnedInterval(byPlant.get(p._id.toString()) ?? [], p.watering?.intervalDays, p.watering?.intervalChangedAt)]));
 }

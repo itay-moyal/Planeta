@@ -14,7 +14,7 @@ Built as a portfolio project in phases. See `CLAUDE.md` for the full plan.
 | 2 | Accounts, confirm and save plants, plants list, daily limits | Done |
 | 3 | Care data and an LLM-written care plan | Done |
 | 4 | Watering reminders (web push, email) and the watering log | Built; web push tested on an iPhone |
-| 5 | Weather and watering-interval learning | Weather built; interval learning and the agent not yet |
+| 5 | Weather and watering-interval learning | Weather and interval suggestions built; the agent not yet |
 | 6 | Evaluation of identification accuracy, deploy | Not built |
 
 There is no demo mode and no sample data. Everything you see comes from a real account.
@@ -28,6 +28,7 @@ There is no demo mode and no sample data. Everything you see comes from a real a
 - A plants list with edit and delete, and a settings page (city, timezone, reminder time and channel).
 - A watering interval per plant, taken from the care data when it gives a number of days, or typed by the user. The app never invents one.
 - Weather adjustments for outdoor plants: rain postpones, heat pulls forward (see below).
+- A suggested watering interval from your own answers (see below), and a "watered" button on every plant.
 - A "due today" screen with three answers: already watered, still moist, dry.
 - One daily reminder per user at the time they chose, by web push or email, or none.
 - A care panel per plant: care data for the species from [Perenual](https://perenual.com) (cached, shared between users) and a short Hebrew care plan written by an LLM (Anthropic) from that data and the plant's placement. The plan is marked as AI-written.
@@ -87,6 +88,18 @@ Plain rules in code, using [Open-Meteo](https://open-meteo.com). No LLM, and not
 - If the city is unknown or the service is down, reminders go out as without weather.
 - The three numbers are first guesses, not horticultural advice. They are constants in `watering.service.js`.
 - Adjustments happen when the reminder runs, so users who turned reminders off get none.
+
+## How the interval suggestion works
+
+A fixed rule (a moving average), **not machine learning**.
+
+- A cycle is the time from one watering to the next.
+- Dry, or watered, before the due date: the cycle counts as the days until then.
+- "Still moist" before watering: it counts as the days until the watering.
+- Anything else, such as watering on time or late, counts as the current interval. Being busy is not evidence that a plant can wait.
+- The suggestion is the average of the last 3 cycles since the interval last changed, ignoring cycles that rain postponed.
+- The app only suggests. The interval changes when the user accepts.
+- Known limit: a cycle shortened by the heat rule still counts, which may pull summer suggestions slightly shorter.
 
 ### Reminders on an iPhone
 

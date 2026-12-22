@@ -35,6 +35,7 @@ const plantSchema = new mongoose.Schema({
     intervalDays: { type: Number, default: null },
     intervalSource: { type: String, enum: ['care_data', 'user'] },
     lastWateredAt: { type: Date, default: null },
+    intervalChangedAt: { type: Date }, // interval suggestions only look at answers after this
     nextDueAt: { type: Date, default: null },
     // Set when the weather moved nextDueAt, so the app can say why. Cleared by the user's next answer.
     weatherNote: { type: new mongoose.Schema({ kind: { type: String, enum: ['rain', 'heat'] }, at: Date }, { _id: false }), default: null },
