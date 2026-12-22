@@ -24,6 +24,7 @@ export default function SettingsPage() {
   const [error, setError] = useState('');
   const [saved, setSaved] = useState(false);
   const [busy, setBusy] = useState(false);
+  const [pushDevices, setPushDevices] = useState(0);
 
   async function onSubmit(e) {
     e.preventDefault();
@@ -74,8 +75,8 @@ export default function SettingsPage() {
         <label>
           איך להזכיר לי להשקות
           <select value={channel} onChange={(e) => setChannel(e.target.value)}>
-            {/* Push is turned on from the box below (it needs this device's permission), so it is offered only once active. */}
-            {user.notificationChannel === 'push' && <option value="push">התראות בטלפון</option>}
+            {/* Push is turned on from the box below (it needs a device's permission), so it is offered once a device is registered. */}
+            {(pushDevices > 0 || user.notificationChannel === 'push') && <option value="push">התראות בטלפון</option>}
             <option value="email">אימייל</option>
             <option value="none">לא להזכיר לי</option>
           </select>
@@ -84,7 +85,7 @@ export default function SettingsPage() {
         {saved && <p className="success">נשמר ✓</p>}
         <button type="submit" className="primary" disabled={busy}>{busy ? 'שומר...' : 'שמירה'}</button>
       </form>
-      <PushSetup />
+      <PushSetup onDevices={setPushDevices} />
     </main>
   );
 }

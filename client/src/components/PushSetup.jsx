@@ -13,8 +13,8 @@ function keyToBytes(base64) {
 }
 
 // Turns reminders on for THIS device. The browser only shows its permission prompt after a tap, so it all starts from a button.
-export default function PushSetup() {
-  const { setUser } = useAuth();
+export default function PushSetup({ onDevices }) {
+  const { user, setUser } = useAuth();
   const [info, setInfo] = useState(null); // what the server says: is push set up, and the public key
   const [subscribed, setSubscribed] = useState(false); // is this device subscribed
   const [permission, setPermission] = useState(supported() ? Notification.permission : 'unsupported');
@@ -31,6 +31,9 @@ export default function PushSetup() {
         .catch(() => {});
     }
   }, []);
+
+  // The settings form offers push only when some device is registered.
+  useEffect(() => { if (info) onDevices(info.devices); }, [info, onDevices]);
 
   async function run(action) {
     setBusy(true);
@@ -104,7 +107,9 @@ export default function PushSetup() {
   } else if (subscribed) {
     body = (
       <>
-        <p className="success">✓ תזכורות פעילות במכשיר הזה</p>
+        {user.notificationChannel === 'push'
+          ? <p className="success">✓ תזכורות פעילות במכשיר הזה</p>
+          : <p>המכשיר הזה רשום להתראות, אבל כרגע לא זו הדרך שבחרתם. כדי לקבל התראות, בחרו "התראות בטלפון" למעלה ושמרו.</p>}
         <div className="actions">
           <button type="button" className="link-button" onClick={sendTest} disabled={busy}>שליחת התראת בדיקה</button>
           <button type="button" className="link-button danger" onClick={disable} disabled={busy}>כיבוי במכשיר הזה</button>
@@ -127,7 +132,7 @@ export default function PushSetup() {
       <h2>תזכורות בהתראות</h2>
       {elsewhere && (
         <p>
-          <span className="success">✓ תזכורות פעילות במכשיר אחר שלך.</span>{' '}
+          <span className="success">✓ {user.notificationChannel === 'push' ? 'תזכורות פעילות במכשיר אחר שלך.' : 'מכשיר אחר שלך רשום להתראות.'}</span>{' '}
           <button type="button" className="link-button" onClick={sendTest} disabled={busy}>שליחת התראת בדיקה אליו</button>
         </p>
       )}
